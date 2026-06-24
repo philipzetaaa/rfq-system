@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RFQ System — Supply Chain</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f7f7f5;
+    --bg3: #f0efe9;
+    --text: #1a1a18;
+    --text2: #5a5a56;
+    --text3: #9a9a94;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --blue: #185FA5;
+    --blue-bg: #E6F1FB;
+    --blue-text: #0C447C;
+    --green: #3B6D11;
+    --green-bg: #EAF3DE;
+    --green-text: #27500A;
+    --amber: #854F0B;
+    --amber-bg: #FAEEDA;
+    --amber-text: #633806;
+    --red: #A32D2D;
+    --red-bg: #FCEBEB;
+    --red-text: #791F1F;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);font-size:14px;min-height:100vh}
+  
+  /* Header */
+  .app-header{background:var(--bg);border-bottom:0.5px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:50}
+  .app-logo{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--text)}
+  .app-logo svg{color:var(--blue)}
+  .header-meta{font-size:12px;color:var(--text3)}
+
+  /* Tabs */
+  .tabs-bar{background:var(--bg);border-bottom:0.5px solid var(--border);padding:0 24px;display:flex;gap:0}
+  .tab-btn{padding:10px 18px;font-size:13px;font-weight:400;border:none;background:none;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;font-family:inherit;display:flex;align-items:center;gap:6px;transition:color .15s}
+  .tab-btn:hover{color:var(--text)}
+  .tab-btn.active{color:var(--text);border-bottom-color:var(--text);font-weight:500}
+  .tab-btn svg{width:15px;height:15px;flex-shrink:0}
+
+  /* Panels */
+  .panel{display:none;padding:24px;max-width:900px;margin:0 auto}
+  .panel.active{display:block}
+
+  /* Form */
+  .card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px}
+  .card-title{font-size:12px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+  .form-grid{display:grid;gap:12px}
+  .cols-2{grid-template-columns:1fr 1fr}
+  .cols-3{grid-template-columns:1fr 1fr 1fr}
+  .cols-4{grid-template-columns:1fr 1fr 1fr 1fr}
+  .field label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px}
+  .field label .opt{color:var(--text3);font-size:11px}
+  .field input,.field select,.field textarea{width:100%;padding:7px 10px;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:13px;font-family:inherit;background:var(--bg);color:var(--text);outline:none;transition:border-color .15s}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue)}
+  .field textarea{resize:vertical;min-height:64px}
+
+  /* Line items */
+  .line-item{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:10px;position:relative}
+  .line-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .line-label{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+  .line-remove{background:none;border:none;cursor:pointer;color:var(--text3);padding:2px 6px;border-radius:4px;font-size:12px;display:flex;align-items:center;gap:3px}
+  .line-remove:hover{background:var(--red-bg);color:var(--red)}
+
+  /* File upload */
+  .file-zone{border:0.5px dashed var(--border2);border-radius:var(--radius);padding:12px;text-align:center;cursor:pointer;background:var(--bg);transition:background .15s}
+  .file-zone:hover{background:var(--bg2)}
+  .file-zone input{display:none}
+  .file-zone-text{font-size:12px;color:var(--text3)}
+  .file-list{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+  .file-chip{background:var(--blue-bg);color:var(--blue-text);border-radius:4px;padding:2px 8px;font-size:11px;display:flex;align-items:center;gap:4px}
+  .file-chip button{background:none;border:none;cursor:pointer;color:var(--blue-text);font-size:12px;padding:0;line-height:1}
+
+  /* Buttons */
+  .btn{padding:8px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;border:0.5px solid var(--border2);background:none;color:var(--text);display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+  .btn:hover{background:var(--bg2)}
+  .btn-primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .btn-primary:hover{opacity:.85;background:var(--text)}
+  .btn-sm{padding:5px 12px;font-size:12px}
+  .btn-ghost{border-color:transparent}
+  .btn-ghost:hover{border-color:var(--border)}
+  .add-line-btn{width:100%;border:0.5px dashed var(--border2);background:none;border-radius:var(--radius);padding:8px;font-size:13px;color:var(--text2);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:14px}
+  .add-line-btn:hover{background:var(--bg2)}
+  .form-footer{display:flex;justify-content:flex-end;gap:8px;align-items:center}
+
+  /* Success banner */
+  .success-banner{background:var(--green-bg);border:0.5px solid #C0DD97;border-radius:var(--radius);padding:12px 16px;color:var(--green-text);font-size:13px;margin-bottom:14px;display:none;align-items:center;gap:10px}
+  .rfq-ref{font-weight:500;font-size:15px;color:var(--green)}
+
+  /* Dashboard */
+  .dash-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+  .stat-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:12px 16px}
+  .stat-label{font-size:11px;color:var(--text3);margin-bottom:4px}
+  .stat-val{font-size:24px;font-weight:500;color:var(--text)}
+  .stat-card.overdue .stat-val{color:var(--red)}
+
+  .dash-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .chart-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+  .chart-title{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em}
+  .chart-wrap{position:relative;height:180px}
+
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+  .toolbar input,.toolbar select{padding:6px 10px;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:13px;font-family:inherit;background:var(--bg);color:var(--text);outline:none}
+  .toolbar input{flex:1;min-width:140px}
+
+  .tbl-wrap{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+  .tbl-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{padding:8px 10px;text-align:left;font-size:11px;font-weight:500;color:var(--text2);background:var(--bg2);border-bottom:0.5px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+  th:hover{color:var(--text)}
+  th .sort-icon{margin-left:3px;color:var(--text3);font-size:10px}
+  th.sorted{color:var(--text)}
+  td{padding:8px 10px;border-bottom:0.5px solid var(--border);vertical-align:top;color:var(--text)}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--bg2)}
+  .tbl-empty{padding:40px;text-align:center;color:var(--text3);font-size:13px}
+
+  .badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500}
+  .b-pending{background:var(--amber-bg);color:var(--amber-text)}
+  .b-processing{background:var(--blue-bg);color:var(--blue-text)}
+  .b-delayed{background:var(--red-bg);color:var(--red-text)}
+  .b-completed{background:var(--green-bg);color:var(--green-text)}
+  .b-overdue{background:var(--red-bg);color:var(--red-text);border:0.5px solid #F09595}
+
+  .edit-btn{background:none;border:0.5px solid var(--border2);border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;color:var(--text2);font-family:inherit}
+  .edit-btn:hover{background:var(--bg2)}
+
+  /* Modal */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:100;align-items:center;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--bg);border-radius:var(--radius-lg);border:0.5px solid var(--border);padding:20px;width:360px;max-width:95vw}
+  .modal h3{font-size:15px;font-weight:500;margin-bottom:14px}
+  .modal .field{margin-bottom:10px}
+  .modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+
+  /* Audit trail */
+  .audit-list{display:flex;flex-direction:column;gap:0}
+  .audit-item{display:flex;gap:12px;padding:8px 0;border-bottom:0.5px solid var(--border)}
+  .audit-item:last-child{border-bottom:none}
+  .audit-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);margin-top:5px;flex-shrink:0}
+  .audit-text{font-size:12px;color:var(--text2);line-height:1.5}
+  .audit-time{font-size:11px;color:var(--text3)}
+
+  /* Notification config */
+  .config-note{background:var(--amber-bg);border:0.5px solid #FAC775;border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--amber-text);margin-bottom:14px;line-height:1.6}
+
+  @media(max-width:640px){
+    .cols-2,.cols-3,.cols-4{grid-template-columns:1fr}
+    .dash-stats{grid-template-columns:repeat(2,1fr)}
+    .dash-charts{grid-template-columns:1fr}
+    .panel{padding:16px}
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-logo">
+    <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z"/></svg>
+    RFQ System
+  </div>
+  <span class="header-meta" id="header-date"></span>
+</header>
+
+<nav class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('form',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+    New RFQ
+  </button>
+  <button class="tab-btn" onclick="switchTab('dash',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
+    Buyer dashboard
+  </button>
+  <button class="tab-btn" onclick="switchTab('audit',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+    Audit trail
+  </button>
+</nav>
+
+<!-- NEW RFQ PANEL -->
+<div id="panel-form" class="panel active">
+  <div id="success-banner" class="success-banner">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <div>RFQ submitted. Your reference number is <span class="rfq-ref" id="success-rfq-num"></span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+      Request details
+    </div>
+    <div class="form-grid cols-3">
+      <div class="field"><label>Requesting department</label><input type="text" id="dept" placeholder="e.g. IT, Finance, HR"></div>
+      <div class="field"><label>Requested by</label><input type="text" id="requestor" placeholder="Full name"></div>
+      <div class="field"><label>Preferred supplier <span class="opt">(optional)</span></label><input type="text" id="pref-supplier" placeholder="Supplier name"></div>
+    </div>
+    <div class="form-grid cols-2" style="margin-top:10px">
+      <div class="field"><label>Priority</label>
+        <select id="priority">
+          <option>Normal</option><option>Urgent</option><option>Critical</option>
+        </select>
+      </div>
+      <div class="field"><label>Remarks <span class="opt">(optional)</span></label><input type="text" id="remarks" placeholder="Notes for the buyer"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+      Line items
+    </div>
+    <div id="lines-container"></div>
+    <button class="add-line-btn" onclick="addLine()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+      Add line item
+    </button>
+    <div class="form-footer">
+      <button class="btn" onclick="clearForm()">Clear</button>
+      <button class="btn btn-primary" onclick="submitRFQ()">Submit RFQ</button>
+    </div>
+  </div>
+</div>
+
+<!-- BUYER DASHBOARD PANEL -->
+<div id="panel-dash" class="panel">
+  <div class="dash-stats" id="stat-grid"></div>
+  <div class="dash-charts">
+    <div class="chart-card">
+      <div class="chart-title">Requests by status</div>
+      <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Requests by department</div>
+      <div class="chart-wrap"><canvas id="chart-dept"></canvas></div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search items, departments, RFQ #…" oninput="renderTable()">
+    <select id="f-status" onchange="renderTable()">
+      <option value="">All statuses</option>
+      <option>Pending Processing</option><option>Processing</option>
+      <option>Delayed</option><option>Completed</option>
+    </select>
+    <select id="f-dept" onchange="renderTable()">
+      <option value="">All departments</option>
+    </select>
+    <select id="f-priority" onchange="renderTable()">
+      <option value="">All priorities</option>
+      <option>Critical</option><option>Urgent</option><option>Normal</option>
+    </select>
+    <button class="btn btn-sm" onclick="exportCSV()">
+      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+      Export CSV
+    </button>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('rfqNum')" data-col="rfqNum">RFQ # <span class="sort-icon">↕</span></th>
+            <th onclick="sortBy('submittedAt')" data-col="submittedAt">Date submitted <span class="sort-icon">↕</span></th>
+            <th onclick="sortBy('dept')" data-col="dept">Department <span class="sort-icon">↕</span></th>
+            <th onclick="sortBy('code')" data-col="code">Item code <span class="sort-icon">↕</span></th>
+            <th onclick="sortBy('desc')" data-col="desc">Description <span class="sort-icon">↕</span></th>
+            <th onclick="sortBy('qty')" data-col="qty">Qty</th>
+            <th>UOM</th>
+            <th onclick="sortBy('supplier')" data-col="supplier">Supplier <span class="sort-icon">↕</span></th>
+            <th onclick="sortBy('dateNeeded')" data-col="dateNeeded">Date needed <span class="sort-icon">↕</span></th>
+            <th onclick="sortBy('priority')" data-col="priority">Priority <span class="sort-icon">↕</span></th>
+            <th onclick="sortBy('status')" data-col="status">Status <span class="sort-icon">↕</span></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- AUDIT TRAIL PANEL -->
+<div id="panel-audit" class="panel">
+  <div class="card">
+    <div class="card-title">
+      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Activity log
+    </div>
+    <div id="audit-list" class="audit-list"></div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h3>Update request</h3>
+    <div class="field"><label>Status</label>
+      <select id="m-status">
+        <option>Pending Processing</option><option>Processing</option>
+        <option>Delayed</option><option>Completed</option>
+      </select>
+    </div>
+    <div class="field"><label>Preferred supplier</label><input type="text" id="m-supplier"></div>
+    <div class="field"><label>Buyer notes</label><textarea id="m-notes" rows="2"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────
+// Paste your Google Apps Script Web App URL here after deployment
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxWcHEbK0PceqrEj6p4XBrt21lw_ArHtsRZIhw8ReZdWvZJsn44DNpGLX-K_QcrErWEpw/exec';
+
+// ── STATE ───────────────────────────────────────────────────
+let rfqs = JSON.parse(localStorage.getItem('rfqs') || '[]');
+let audit = JSON.parse(localStorage.getItem('audit') || '[]');
+let lineCount = 0;
+let editTarget = null;
+let sortCol = 'submittedAt';
+let sortDir = -1;
+let chartStatus = null;
+let chartDept = null;
+
+// ── INIT ────────────────────────────────────────────────────
+document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-PH', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+addLine();
+
+// ── TABS ────────────────────────────────────────────────────
+function switchTab(t, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + t).classList.add('active');
+  btn.classList.add('active');
+  if (t === 'dash') renderDash();
+  if (t === 'audit') renderAudit();
+}
+
+// ── LINE ITEMS ──────────────────────────────────────────────
+function addLine() {
+  lineCount++;
+  const c = document.getElementById('lines-container');
+  const d = document.createElement('div');
+  d.className = 'line-item';
+  d.id = 'ln-' + lineCount;
+  const n = lineCount;
+  d.innerHTML = `
+    <div class="line-header">
+      <span class="line-label">Line ${n}</span>
+      ${n > 1 ? `<button class="line-remove" onclick="removeLine('ln-${n}')"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg> Remove</button>` : ''}
+    </div>
+    <div class="form-grid cols-2" style="margin-bottom:10px">
+      <div class="field"><label>Item code <span class="opt">(optional)</span></label><input type="text" class="lc-code" placeholder="e.g. ITM-00123"></div>
+      <div class="field"><label>Item description</label><input type="text" class="lc-desc" placeholder="Name or description of the item"></div>
+    </div>
+    <div class="form-grid cols-4" style="margin-bottom:10px">
+      <div class="field"><label>Quantity</label><input type="number" class="lc-qty" min="1" placeholder="1"></div>
+      <div class="field"><label>Unit of measure <span class="opt">(optional)</span></label>
+        <select class="lc-uom">
+          <option value="">— select —</option>
+          <option>pcs</option><option>box</option><option>set</option><option>pack</option>
+          <option>kg</option><option>g</option><option>L</option><option>mL</option>
+          <option>m</option><option>cm</option><option>pair</option><option>unit</option><option>lot</option>
+        </select>
+      </div>
+      <div class="field"><label>Date needed</label><input type="date" class="lc-date"></div>
+      <div class="field"><label>Est. budget <span class="opt">(optional)</span></label><input type="text" class="lc-budget" placeholder="e.g. ₱5,000"></div>
+    </div>
+    <div class="field">
+      <label>Attachments <span class="opt">(optional — specs, photos, references)</span></label>
+      <div class="file-zone" onclick="document.getElementById('file-${n}').click()">
+        <input type="file" id="file-${n}" multiple accept=".pdf,.png,.jpg,.jpeg,.xlsx,.docx" onchange="handleFiles(${n}, this)">
+        <div class="file-zone-text">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" style="display:inline;vertical-align:-2px;margin-right:4px"><path stroke-linecap="round" stroke-linejoin="round" d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13"/></svg>
+          Click to attach files
+        </div>
+        <div class="file-list" id="files-${n}"></div>
+      </div>
+    </div>`;
+  c.appendChild(d);
+}
+
+function removeLine(id) { document.getElementById(id).remove(); }
+
+const fileStore = {};
+function handleFiles(n, input) {
+  if (!fileStore[n]) fileStore[n] = [];
+  Array.from(input.files).forEach(f => {
+    if (!fileStore[n].find(x => x.name === f.name)) fileStore[n].push(f);
+  });
+  renderFileList(n);
+}
+function removeFile(n, name) {
+  fileStore[n] = fileStore[n].filter(f => f.name !== name);
+  renderFileList(n);
+}
+function renderFileList(n) {
+  const el = document.getElementById('files-' + n);
+  if (!el) return;
+  el.innerHTML = (fileStore[n] || []).map(f =>
+    `<span class="file-chip">${f.name} <button onclick="removeFile(${n},'${f.name}')">×</button></span>`
+  ).join('');
+}
+
+// ── SUBMIT ──────────────────────────────────────────────────
+function submitRFQ() {
+  const dept = document.getElementById('dept').value.trim();
+  const req = document.getElementById('requestor').value.trim();
+  const sup = document.getElementById('pref-supplier').value.trim();
+  const remarks = document.getElementById('remarks').value.trim();
+  const priority = document.getElementById('priority').value;
+  const lines = [...document.querySelectorAll('#lines-container .line-item')];
+
+  if (!dept || !req) { alert('Please fill in department and requestor name.'); return; }
+  if (!lines.length) { alert('Add at least one line item.'); return; }
+
+  let valid = true;
+  lines.forEach(l => {
+    if (!l.querySelector('.lc-desc').value.trim() || !l.querySelector('.lc-qty').value || !l.querySelector('.lc-date').value) valid = false;
+  });
+  if (!valid) { alert('Each line item needs a description, quantity, and date needed.'); return; }
+
+  const existing = rfqs.map(r => parseInt(r.rfqNum.replace('RFQ-', ''))).filter(n => !isNaN(n));
+  const base = existing.length ? Math.max(...existing) + 1 : 1001;
+  const now = new Date().toISOString();
+  const newEntries = [];
+
+  lines.forEach((l, i) => {
+    const entry = {
+      rfqNum: 'RFQ-' + (base + i),
+      dept, requestor: req, supplier: sup, remarks, priority,
+      code: l.querySelector('.lc-code').value.trim(),
+      desc: l.querySelector('.lc-desc').value.trim(),
+      qty: l.querySelector('.lc-qty').value,
+      uom: l.querySelector('.lc-uom').value,
+      budget: l.querySelector('.lc-budget').value.trim(),
+      dateNeeded: l.querySelector('.lc-date').value,
+      attachments: (fileStore[i + 1] || []).map(f => f.name).join(', '),
+      status: 'Pending Processing',
+      buyerNotes: '',
+      submittedAt: now,
+      updatedAt: now
+    };
+    rfqs.push(entry);
+    newEntries.push(entry);
+  });
+
+  save();
+  logAudit('RFQ submitted', `${newEntries.map(e => e.rfqNum).join(', ')} by ${req} (${dept})`);
+
+  // Send to Google Sheets if URL configured
+  if (APPS_SCRIPT_URL) {
+    newEntries.forEach(e => {
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'submit', data: e })
+      }).catch(() => {});
+    });
+  }
+
+  document.getElementById('success-rfq-num').textContent = newEntries.map(e => e.rfqNum).join(', ');
+  const banner = document.getElementById('success-banner');
+  banner.style.display = 'flex';
+  setTimeout(() => banner.style.display = 'none', 6000);
+  clearForm();
+}
+
+function clearForm() {
+  ['dept','requestor','pref-supplier','remarks'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('priority').value = 'Normal';
+  document.getElementById('lines-container').innerHTML = '';
+  Object.keys(fileStore).forEach(k => delete fileStore[k]);
+  lineCount = 0;
+  addLine();
+}
+
+// ── DASHBOARD ───────────────────────────────────────────────
+function renderDash() {
+  renderStats();
+  renderCharts();
+  populateDeptFilter();
+  renderTable();
+}
+
+function renderStats() {
+  const today = new Date().toISOString().split('T')[0];
+  const counts = { total: rfqs.length, pending: 0, processing: 0, delayed: 0, completed: 0, overdue: 0 };
+  rfqs.forEach(r => {
+    if (r.status === 'Pending Processing') counts.pending++;
+    if (r.status === 'Processing') counts.processing++;
+    if (r.status === 'Delayed') counts.delayed++;
+    if (r.status === 'Completed') counts.completed++;
+    if (r.dateNeeded < today && r.status !== 'Completed') counts.overdue++;
+  });
+  document.getElementById('stat-grid').innerHTML = [
+    st('Total RFQs', counts.total, ''),
+    st('Pending', counts.pending, ''),
+    st('Processing', counts.processing, ''),
+    st('Delayed', counts.delayed, ''),
+    st('Overdue', counts.overdue, 'overdue')
+  ].join('');
+}
+
+function st(label, val, cls) {
+  return `<div class="stat-card ${cls}"><div class="stat-label">${label}</div><div class="stat-val">${val}</div></div>`;
+}
+
+function renderCharts() {
+  const statusCounts = { 'Pending Processing': 0, 'Processing': 0, 'Delayed': 0, 'Completed': 0 };
+  const deptCounts = {};
+  rfqs.forEach(r => {
+    if (statusCounts[r.status] !== undefined) statusCounts[r.status]++;
+    deptCounts[r.dept] = (deptCounts[r.dept] || 0) + 1;
+  });
+
+  if (chartStatus) chartStatus.destroy();
+  if (chartDept) chartDept.destroy();
+
+  const font = { family: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', size: 11 };
+
+  chartStatus = new Chart(document.getElementById('chart-status'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(statusCounts),
+      datasets: [{ data: Object.values(statusCounts), backgroundColor: ['#FAEEDA','#E6F1FB','#FCEBEB','#EAF3DE'], borderColor: ['#FAC775','#B5D4F4','#F7C1C1','#C0DD97'], borderWidth: 1 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { font, boxWidth: 10, padding: 8, color: '#5a5a56' } } } }
+  });
+
+  const depts = Object.keys(deptCounts);
+  const colors = ['#B5D4F4','#9FE1CB','#F5C4B3','#FAC775','#F4C0D1','#CECBF6','#C0DD97','#D3D1C7'];
+  chartDept = new Chart(document.getElementById('chart-dept'), {
+    type: 'bar',
+    data: {
+      labels: depts,
+      datasets: [{ data: depts.map(d => deptCounts[d]), backgroundColor: depts.map((_, i) => colors[i % colors.length]), borderRadius: 4, borderSkipped: false }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font, color: '#5a5a56', stepSize: 1 } },
+        y: { grid: { display: false }, ticks: { font, color: '#5a5a56' } }
+      }
+    }
+  });
+}
+
+function populateDeptFilter() {
+  const depts = [...new Set(rfqs.map(r => r.dept).filter(Boolean))].sort();
+  const sel = document.getElementById('f-dept');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All departments</option>' + depts.map(d => `<option${d===cur?' selected':''}>${d}</option>`).join('');
+}
+
+// ── TABLE ───────────────────────────────────────────────────
+function sortBy(col) {
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = 1; }
+  document.querySelectorAll('th[data-col]').forEach(th => {
+    th.classList.remove('sorted');
+    th.querySelector('.sort-icon').textContent = '↕';
+  });
+  const th = document.querySelector(`th[data-col="${col}"]`);
+  if (th) { th.classList.add('sorted'); th.querySelector('.sort-icon').textContent = sortDir === 1 ? '↑' : '↓'; }
+  renderTable();
+}
+
+function renderTable() {
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const fs = document.getElementById('f-status').value;
+  const fd = document.getElementById('f-dept').value;
+  const fp = document.getElementById('f-priority').value;
+  const today = new Date().toISOString().split('T')[0];
+
+  let filtered = rfqs.filter(r => {
+    const match = !q || [r.rfqNum, r.dept, r.code, r.desc, r.supplier, r.requestor].join(' ').toLowerCase().includes(q);
+    return match && (!fs || r.status === fs) && (!fd || r.dept === fd) && (!fp || r.priority === fp);
+  });
+
+  filtered.sort((a, b) => {
+    const av = (a[sortCol] || '').toString().toLowerCase();
+    const bv = (b[sortCol] || '').toString().toLowerCase();
+    return av < bv ? -sortDir : av > bv ? sortDir : 0;
+  });
+
+  const body = document.getElementById('tbl-body');
+  if (!filtered.length) { body.innerHTML = '<tr><td colspan="12" class="tbl-empty">No requests match your filters.</td></tr>'; return; }
+
+  const bc = { 'Pending Processing': 'b-pending', 'Processing': 'b-processing', 'Delayed': 'b-delayed', 'Completed': 'b-completed' };
+  const prioColor = { Critical: 'b-delayed', Urgent: 'b-pending', Normal: '' };
+
+  body.innerHTML = filtered.map(r => {
+    const idx = rfqs.indexOf(r);
+    const overdue = r.dateNeeded < today && r.status !== 'Completed';
+    return `<tr>
+      <td style="font-weight:500">${r.rfqNum}</td>
+      <td>${fmtDate(r.submittedAt)}</td>
+      <td>${r.dept}<br><span style="font-size:11px;color:var(--text3)">${r.requestor}</span></td>
+      <td style="color:var(--text2)">${r.code || '—'}</td>
+      <td>${r.desc}${r.attachments ? `<br><span style="font-size:10px;color:var(--blue)">📎 ${r.attachments}</span>` : ''}</td>
+      <td>${r.qty} ${r.uom || ''}</td>
+      <td style="color:var(--text2)">${r.uom || '—'}</td>
+      <td>${r.supplier || '—'}</td>
+      <td>${overdue ? `<span class="badge b-overdue">⚠ ${r.dateNeeded}</span>` : r.dateNeeded}</td>
+      <td>${r.priority !== 'Normal' ? `<span class="badge ${prioColor[r.priority]}">${r.priority}</span>` : '<span style="color:var(--text3)">Normal</span>'}</td>
+      <td><span class="badge ${bc[r.status] || ''}">${r.status}</span></td>
+      <td><button class="edit-btn" onclick="openModal(${idx})">Edit</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── MODAL ───────────────────────────────────────────────────
+function openModal(idx) {
+  editTarget = idx;
+  document.getElementById('m-status').value = rfqs[idx].status;
+  document.getElementById('m-supplier').value = rfqs[idx].supplier || '';
+  document.getElementById('m-notes').value = rfqs[idx].buyerNotes || '';
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeModal() { document.getElementById('edit-modal').classList.remove('open'); editTarget = null; }
+function saveEdit() {
+  if (editTarget === null) return;
+  const r = rfqs[editTarget];
+  const oldStatus = r.status;
+  r.status = document.getElementById('m-status').value;
+  r.supplier = document.getElementById('m-supplier').value;
+  r.buyerNotes = document.getElementById('m-notes').value;
+  r.updatedAt = new Date().toISOString();
+  save();
+  if (oldStatus !== r.status) logAudit('Status updated', `${r.rfqNum}: ${oldStatus} → ${r.status}`);
+  else logAudit('Record updated', `${r.rfqNum} updated by buyer`);
+
+  if (APPS_SCRIPT_URL) {
+    fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'update', data: r }) }).catch(() => {});
+  }
+  closeModal();
+  renderDash();
+}
+
+// ── AUDIT ───────────────────────────────────────────────────
+function logAudit(action, detail) {
+  audit.unshift({ action, detail, ts: new Date().toISOString() });
+  if (audit.length > 200) audit = audit.slice(0, 200);
+  localStorage.setItem('audit', JSON.stringify(audit));
+}
+function renderAudit() {
+  const el = document.getElementById('audit-list');
+  if (!audit.length) { el.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">No activity yet.</div>'; return; }
+  el.innerHTML = audit.map(a => `
+    <div class="audit-item">
+      <div class="audit-dot"></div>
+      <div>
+        <div class="audit-text"><strong>${a.action}</strong> — ${a.detail}</div>
+        <div class="audit-time">${new Date(a.ts).toLocaleString('en-PH')}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── EXPORT ──────────────────────────────────────────────────
+function exportCSV() {
+  if (!rfqs.length) { alert('No data to export.'); return; }
+  const hdr = ['RFQ #','Submitted','Department','Requestor','Item Code','Description','Qty','UOM','Supplier','Date Needed','Budget','Priority','Status','Buyer Notes','Attachments','Last Updated'];
+  const rows = rfqs.map(r => [r.rfqNum, r.submittedAt, r.dept, r.requestor, r.code, r.desc, r.qty, r.uom, r.supplier, r.dateNeeded, r.budget, r.priority, r.status, r.buyerNotes, r.attachments, r.updatedAt].map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(','));
+  const csv = [hdr.join(','), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `rfq_export_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
+// ── HELPERS ─────────────────────────────────────────────────
+function fmtDate(iso) { return iso ? new Date(iso).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'; }
+function save() { localStorage.setItem('rfqs', JSON.stringify(rfqs)); }
+
+document.getElementById('edit-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+</script>
+</body>
+</html>
